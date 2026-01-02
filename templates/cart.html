@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cart</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<h1>Your Cart 🛒</h1>
+
+{% if cart_items %}
+  {% for item in cart_items %}
+    <div class="card">
+      <h3>{{ item.name }}</h3>
+      <p>₹{{ item.price }}</p>
+    </div>
+  {% endfor %}
+
+  <h2>Total: ₹{{ total }}</h2>
+{% else %}
+  <p>Your cart is empty</p>
+{% endif %}
+
+<br>
+<a href="/">⬅ Continue Shopping</a>
+
+</body>
+</html>

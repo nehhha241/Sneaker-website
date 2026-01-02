@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>{{ sneaker.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<h1>{{ sneaker.name }}</h1>
+<img src="{{ url_for('static', filename='images/' + sneaker.image) }}" width="300">
+
+<p>{{ sneaker.description }}</p>
+<h2>₹{{ sneaker.price }}</h2>
+
+<a href="/add-to-cart/{{ sneaker.id }}">
+  <button>Add to Cart</button>
+</a>
+
+<br><br>
+<a href="/">⬅ Back to Home</a>
+
+</body>
+</html>
