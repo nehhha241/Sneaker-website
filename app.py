@@ -1,39 +1,104 @@
-from flask import Flask, render_template
+import sqlite3
+from flask import Flask, render_template, session, redirect, url_for, request
 
 app = Flask(__name__)
+app.secret_key = "supersecretkey"
 
-sneakers = [
-    {
-        "id": "air-jordan-1",
-        "name": "Air Jordan 1",
-        "price": 12999,
-        "image": "jordan.jpg",
-        "description": "Classic Air Jordan sneaker with premium leather."
-    },
-    {
-        "id": "nike-dunk",
-        "name": "Nike Dunk Low",
-        "price": 9999,
-        "image": "dunk.jpg",
-        "description": "Street-style sneaker perfect for everyday wear."
-    },
-    {
-        "id": "yeezy",
-        "name": "Adidas Yeezy",
-        "price": 14999,
-        "image": "yeezy.jpg",
-        "description": "Minimal, futuristic sneaker designed by Kanye West."
-    }
-]
+#-- DATABASE HELPER --
+def get_all_sneakers():
+    conn = sqlite3.connect("sneakers.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM sneakers")
+    sneakers = cursor.fetchall()
+    conn.close()
+    return sneakers
+
+
+def get_sneaker_by_id(id):
+    conn = sqlite3.connect("sneakers.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM sneakers WHERE id = ?", (id,))
+    sneaker = cursor.fetchone()
+    conn.close()
+    return sneaker
+
+
+#-- ROUTES --
 
 @app.route("/")
 def home():
+    sneakers = get_all_sneakers()
     return render_template("index.html", sneakers=sneakers)
 
-@app.route("/product/<product_id>")
-def product(product_id):
-    sneaker = next((s for s in sneakers if s["id"] == product_id), None)
+
+@app.route("/product/<id>")
+def product(id):
+    sneaker = get_sneaker_by_id(id)
     return render_template("product.html", sneaker=sneaker)
+
+
+@app.route("/add-to-cart/<product_id>")
+def add_to_cart(product_id):
+    if "cart" not in session:
+        session["cart"] = []
+
+    session["cart"].append(product_id)
+    session.modified = True
+    return redirect(url_for("cart"))
+
+
+@app.route("/cart")
+def cart():
+    cart_items = []
+    total = 0
+
+    for product_id in session.get("cart", []):
+        sneaker = get_sneaker_by_id(product_id)
+        if sneaker:
+            cart_items.append(sneaker)
+            total += sneaker["price"]
+
+    return render_template("cart.html", cart_items=cart_items, total=total)
+
+
+@app.route("/checkout")
+def checkout():
+    cart_items = []
+    total = 0
+
+    for product_id in session.get("cart", []):
+        sneaker = get_sneaker_by_id(product_id)
+        if sneaker:
+            cart_items.append(sneaker)
+            total += sneaker["price"]
+
+    return render_template("checkout.html", cart=cart_items, total=total)
+
+
+@app.route("/admin", methods=["GET", "POST"])
+def admin():
+    if request.method == "POST":
+        id = request.form["id"]
+        name = request.form["name"]
+        price = request.form["price"]
+        image = request.form["image"]
+        description = request.form["description"]
+
+        conn = sqlite3.connect("sneakers.db")
+        cursor = conn.cursor()
+        cursor.execute("""
+        INSERT INTO sneakers (id, name, price, image, description)
+        VALUES (?, ?, ?, ?, ?)
+        """, (id, name, price, image, description))
+        conn.commit()
+        conn.close()
+
+        return redirect(url_for("home"))
+
+    return render_template("admin.html")
+
 
 if __name__ == "__main__":
     app.run(debug=True)

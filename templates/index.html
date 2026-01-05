@@ -6,17 +6,17 @@
 </head>
 <body>
 
-<h1>Sneaker Store 👟</h1>
+<h1>Sneaker Store </h1>
 
 <div class="products">
   {% for sneaker in sneakers %}
-    <div class="card">
+    <div class="product-card">
       <img src="{{ url_for('static', filename='images/' + sneaker.image) }}">
       <h3>{{ sneaker.name }}</h3>
       <p>₹{{ sneaker.price }}</p>
 
       <a href="/product/{{ sneaker.id }}">
-        <button>View Product</button>
+        <button class ="btn-buy">View Product</button>
       </a>
     </div>
   {% endfor %}
